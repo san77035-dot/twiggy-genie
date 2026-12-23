@@ -1,0 +1,616 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Twiggy Genie: order food by chatting</title>
+<style>
+  :root { --brand:#e8590c; --brand-dark:#c94a06; --ink:#17181a; --muted:#6b7077; --line:#e6e7ea; --bg:#f7f7f8; --soft:#f3f4f5; --ok:#15803d }
+  * { box-sizing:border-box; margin:0; padding:0 }
+  [hidden] { display:none !important }
+  body { font:15px/1.55 Inter,system-ui,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--ink); height:100dvh; display:flex; flex-direction:column; -webkit-font-smoothing:antialiased }
+  button,input,select { font:inherit; color:inherit }
+  button { cursor:pointer; height:42px; padding:0 18px; border:1px solid var(--brand); border-radius:10px; background:var(--brand); color:#fff; font-weight:600 }
+  button:disabled { opacity:.45; cursor:default }
+  button.ghost { background:#fff; border-color:var(--line); color:var(--ink); font-weight:500 }
+  button.ghost:hover { background:var(--soft) }
+  input,select { width:100%; height:42px; padding:0 14px; border:1px solid var(--line); border-radius:10px; background:#fff }
+  :focus-visible { outline:2px solid var(--brand); outline-offset:2px }
+
+  header { display:flex; align-items:center; gap:10px; height:64px; flex-shrink:0; padding:0 24px; background:#fff; border-bottom:1px solid var(--line) }
+  .logo { margin-right:auto; font-size:18px; font-weight:700; letter-spacing:-.3px }
+  .logo span { color:var(--brand) }
+  header button { height:36px; padding:0 14px; font-size:14px }
+  #who { display:flex; gap:14px; margin-right:10px; color:var(--muted); font-size:13.5px; text-transform:capitalize }
+  .tag + .tag { padding-left:14px; border-left:1px solid var(--line) }
+
+  #auth { flex:1; overflow:auto; display:flex; padding:24px 16px }
+  form.login { margin:auto; width:min(400px,100%); display:grid; gap:14px; padding:32px; background:#fff; border:1px solid var(--line); border-radius:16px }
+  form.login h1 { font-size:24px; letter-spacing:-.4px }
+  .sub { color:var(--muted); margin-top:-8px }
+  #extra { display:grid; gap:14px }
+  .checks { display:flex; flex-wrap:wrap; gap:8px; margin-top:6px }
+  .checks label { cursor:pointer }
+  .checks input { position:absolute; opacity:0; width:1px; height:1px }
+  .checks span { display:block; padding:5px 12px; border:1px solid var(--line); border-radius:99px; font-size:13.5px; text-transform:capitalize }
+  .checks input:checked + span { background:var(--ink); border-color:var(--ink); color:#fff }
+  .checks input:focus-visible + span { outline:2px solid var(--brand); outline-offset:2px }
+  button.link { background:none; border:0; color:var(--brand); font-weight:500 }
+  button.link:hover { background:none; text-decoration:underline }
+  #authError { color:#b91c1c; font-size:14px }
+  #authError:empty { display:none }
+
+  main { flex:1; min-height:0; width:100%; max-width:1120px; margin:0 auto; padding:24px; display:grid; grid-template-columns:minmax(0,1fr) 320px; grid-template-rows:minmax(0,1fr); gap:24px }
+  .panel { background:#fff; border:1px solid var(--line); border-radius:14px }
+  #chat { display:flex; flex-direction:column; min-height:0; overflow:hidden }
+  #log { flex:1; overflow-y:auto; padding:24px; display:flex; flex-direction:column; gap:14px }
+  #log > * { flex-shrink:0 }
+  .welcome { margin:auto; width:min(440px,100%); text-align:center }
+  .welcome h2 { font-size:24px; letter-spacing:-.4px }
+  .welcome p { margin:6px 0 24px; color:var(--muted) }
+  .chips { display:grid; grid-template-columns:1fr 1fr; gap:10px }
+  .chips button { height:auto; min-height:56px; padding:10px 14px; font-size:14px; text-align:left }
+  .msg { max-width:78%; padding:10px 15px; border-radius:14px; white-space:pre-wrap; overflow-wrap:anywhere }
+  .me { align-self:flex-end; background:var(--ink); color:#fff }
+  .bot { align-self:flex-start; background:var(--soft) }
+  .trace { font-size:13px; color:var(--muted) }
+  .trace summary { cursor:pointer }
+  .trace div { padding:4px 0 0 16px; font:12px/1.5 ui-monospace,Consolas,monospace; overflow-wrap:anywhere }
+  .note { align-self:flex-start; max-width:78%; padding-left:12px; border-left:3px solid #f0b429; color:var(--muted); font-size:14px }
+  .note.error { border-color:#dc2626 }
+  .bill { width:min(420px,100%); padding:18px; border:1px solid var(--line); border-radius:14px; display:grid; gap:10px; box-shadow:0 4px 14px #0000000a }
+  .bill h4 { font-size:15px; padding-bottom:10px; border-bottom:1px solid var(--line) }
+  .row { display:flex; justify-content:space-between; gap:12px }
+  .total { padding-top:10px; border-top:1px solid var(--line); font-weight:700 }
+  .warn { color:#a16207; font-size:13.5px }
+  .empty { color:var(--muted); font-size:14px }
+  .typing { display:flex; gap:5px; padding:6px 2px }
+  .typing i { width:7px; height:7px; border-radius:50%; background:#b4b8be; animation:blink 1s infinite }
+  .typing i:nth-child(2) { animation-delay:.15s } .typing i:nth-child(3) { animation-delay:.3s }
+  @keyframes blink { 50% { opacity:.3 } }
+  #send { display:flex; gap:8px; padding:14px; border-top:1px solid var(--line) }
+  #mic { flex-shrink:0; width:42px; padding:0; display:grid; place-items:center }
+  #mic svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round }
+  #mic.live { background:#dc2626; border-color:#dc2626; color:#fff }
+
+  aside { display:flex; flex-direction:column; gap:16px; min-height:0; overflow:auto }
+  aside section { flex-shrink:0; padding:18px }
+  aside h3 { margin-bottom:12px; font-size:15px }
+  #cart b { display:block; margin-bottom:8px; font-size:14px; font-weight:600 }
+  #cart .row { margin-top:8px; font-size:14px }
+  .qty { display:inline-block; margin-right:8px; color:var(--muted) }
+  .qty::after { content:" ×" }
+  .steps { list-style:none; display:grid; gap:12px; color:var(--muted); font-size:14px }
+  .steps li::before { content:""; display:inline-block; width:8px; height:8px; margin-right:12px; border-radius:50%; background:#d5d7db }
+  .steps li.done { color:var(--ink) } .steps li.done::before { background:var(--ok) }
+  .steps li.now { font-weight:600 }
+
+  @media (max-width:820px) {
+    body { height:auto; min-height:100dvh }
+    header { padding:0 12px; gap:6px } #who { display:none }
+    main { grid-template-columns:minmax(0,1fr); grid-template-rows:none; padding:10px; gap:10px }
+    #chat { height:75dvh } .chips { grid-template-columns:1fr }
+  }
+
+  /* Colour theme: change these four lines to recolour the whole app. */
+  :root { --brand:#f4511e; --brand2:#e91e63; --deep:#2a0f1f; --tint:#fff3ee }
+  body { background:var(--tint) }
+  button, .me, header, .bill h4, .hero { background-image:linear-gradient(120deg,var(--brand),var(--brand2)) }
+  button { border:0 } button:hover { filter:brightness(1.07) }
+  button.ghost, button.link { background-image:none }
+  button.link { color:var(--brand2) }
+  header { border:0; color:#fff }
+  .logo { font-size:21px; font-weight:800 } .logo span { color:#ffe27a }
+  #who { color:#fff } .tag + .tag { border-color:#ffffff55 }
+  header button.ghost { background:#ffffff24; border:1px solid #ffffff55; color:#fff }
+  header button.ghost:hover { background:#ffffff40 }
+  .panel { border:0; box-shadow:0 10px 30px #3b10201a }
+  .me { background-color:var(--brand) }
+  .bot { background:var(--tint) }
+  .bill { border:0; padding:0 18px 18px; overflow:hidden; box-shadow:0 8px 24px #3b102024 }
+  .bill h4 { margin:0 -18px; padding:13px 18px; border:0; color:#fff }
+  .total { font-size:17px; color:var(--brand2) }
+  aside h3 { color:var(--brand2) }
+  .steps li.done::before { background:var(--brand) }
+
+  .welcome { width:min(480px,100%) }
+  .welcome h2 { font-size:28px; color:var(--deep) }
+  .chips { gap:12px }
+  .chips button.ghost { display:flex; align-items:center; gap:12px; min-height:76px; padding:12px; border:0; border-radius:16px; font-weight:600; background:var(--c) }
+  .chips button.ghost:hover { background:var(--c); transform:translateY(-2px); box-shadow:0 10px 20px #3b102022 }
+  .chips .icon { flex-shrink:0; display:grid; place-items:center; width:46px; height:46px; border-radius:13px; background:#fff; font-size:24px }
+  .chips button:nth-child(1) { --c:#ffe1d6 } .chips button:nth-child(2) { --c:#fbe0f0 }
+  .chips button:nth-child(3) { --c:#dcf3e4 } .chips button:nth-child(4) { --c:#fff0c4 }
+
+  #auth { padding:0 }
+  .hero { flex:1.1; display:flex; flex-direction:column; justify-content:center; gap:22px; padding:56px; color:#fff }
+  .hero h2 { max-width:520px; font-size:clamp(32px,4.2vw,52px); line-height:1.1; letter-spacing:-1.2px }
+  .hero p { max-width:420px; font-size:17px }
+  .plates { display:flex; gap:14px }
+  .plates span { display:grid; place-items:center; width:72px; height:72px; border-radius:22px; background:#fff; font-size:38px; box-shadow:0 12px 24px #0000002e }
+  .plates span:nth-child(even) { transform:translateY(14px) }
+  .side { flex:1; display:flex; padding:24px 16px }
+  form.login { border:0; box-shadow:0 18px 50px #3b102022 }
+  @media (max-width:820px) {
+    #auth { flex-direction:column } .hero { flex:none; padding:28px 20px 40px } .side { flex:none }
+    header { height:60px }
+  }
+
+  /* D: Berry */
+  :root { --brand:#c2185b; --brand2:#7b1fa2; --deep:#2b0a24; --tint:#fdf0f7 }
+
+  /* Buttons: one height, one shape, one behaviour. Colours come from the theme. */
+  button { height:44px; border-radius:12px; font-size:14.5px; line-height:1; white-space:nowrap; transition:filter .15s, box-shadow .15s, background-color .15s }
+  button:not(.ghost):not(.link):enabled { box-shadow:0 2px 8px #7b1fa233 }
+  button:not(.ghost):not(.link):enabled:hover { box-shadow:0 6px 16px #7b1fa247 }
+  button:not(.ghost):not(.link):disabled { opacity:1; background:#f1eef2; color:#7a6f7d; box-shadow:none }
+  button.link { height:auto; padding:0; border-radius:4px; font-size:14px; font-weight:600 }
+  #toForgot { justify-self:end; margin-top:-4px }
+  .foot { padding-top:16px; border-top:1px solid var(--line); text-align:center; font-size:14px; color:var(--muted) }
+  .back { justify-self:center }
+  .status:empty { display:none }
+  .status { padding:10px 12px; border-radius:10px; background:var(--tint); font-size:14px }
+  form.login { border-radius:20px; padding:36px 32px; gap:14px }
+  form.login > button:not(.link) { height:48px }
+  input, select { height:46px }
+  input:focus, select:focus { outline:0; border-color:var(--brand); box-shadow:0 0 0 3px #c2185b1f }
+
+  header { padding:0 28px }
+  #who { gap:8px }
+  .tag + .tag { padding-left:12px; border:0 }
+  .tag { padding:5px 12px; border-radius:99px; background:#ffffff1f; font-size:13px; font-weight:500 }
+  header button { height:36px; border-radius:99px; font-size:13.5px }
+  header button.ghost { background:transparent; border:1px solid #ffffff66 }
+  header button.ghost:hover { background:#ffffff26 }
+  header button#out { background:#fff; border-color:#fff; color:var(--brand) }
+  #voice[aria-pressed="true"] { background:#ffffff40; border-color:#fff }
+  #who { text-transform:none }
+
+  /* Message box: input, mic and send in one bar. */
+  #send { margin:0 16px 16px; padding:6px; gap:6px; border:1px solid var(--line); border-radius:18px; background:#fff; box-shadow:0 4px 14px #3b10200f }
+  #send:focus-within { border-color:var(--brand); box-shadow:0 0 0 3px #c2185b1f }
+  #send input { border:0; box-shadow:none; background:transparent; height:44px }
+  #send button { border-radius:12px }
+  #go { min-width:88px }
+  #mic { width:44px; border:0; background:var(--tint); color:var(--brand) }
+  #mic:hover { filter:brightness(.96) }
+  #mic.live { background:#dc2626; color:#fff }
+
+  .chips button.ghost { height:auto; white-space:normal; line-height:1.35; border-radius:16px }
+  .bill { border-radius:18px } .bill > button { margin-top:4px }
+  .panel { border-radius:18px }
+  @media (max-width:820px) { header { padding:0 12px } header button { padding:0 11px } #send { margin:0 10px 10px } #go { min-width:0 } }
+
+  /* One border style for every box. */
+  :root { --line:#e4dbe6 }
+  input, select, .panel, .bill, form.login, .checks span, #send { border:1px solid var(--line) }
+  input:hover, select:hover, .checks span:hover { border-color:#c7b7cc }
+  input:focus, select:focus { border-color:var(--brand) }
+  .panel { box-shadow:0 1px 3px #2b0a240f }
+  .bill { box-shadow:0 2px 8px #2b0a2414 }
+  .bill h4 { margin:-1px -19px 0 }
+  #send { box-shadow:none } #send input, #send input:hover { border:0 }
+  form.login { box-shadow:0 8px 30px #2b0a2414 }
+  .field { display:grid; gap:6px; font-size:13.5px; font-weight:600 }
+  .field input { font-weight:400; font-size:15px }
+
+  .hero { justify-content:flex-start; gap:0; padding:40px 56px }
+  .brand { font-size:22px; font-weight:800 } .brand span { color:#ffe27a }
+  .pitch { margin:auto 0; max-width:460px }
+  .hero h2 { font-size:clamp(30px,3.4vw,44px); line-height:1.15; letter-spacing:-.8px; margin-bottom:14px }
+  .hero p { font-size:16px; opacity:.92 }
+  .hero ul { list-style:none; margin-top:36px; display:grid; gap:18px }
+  .hero li { position:relative; padding-left:40px; font-size:14px; line-height:1.45; opacity:.95 }
+  .hero li b { display:block; font-size:15px }
+  .hero li::before { content:"✓"; position:absolute; left:0; top:5px; width:26px; height:26px; display:grid; place-items:center; border:1px solid #ffffff80; border-radius:50% }
+  @media (max-width:820px) { .hero { padding:24px 20px 28px; gap:20px } .hero ul { display:none } }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">Twiggy <span>Genie</span></div>
+  <div id="who"></div>
+  <button class="ghost" id="voice" hidden aria-pressed="false">Voice off</button>
+  <button class="ghost" id="reset" hidden>New chat</button>
+  <button class="ghost" id="out" hidden>Log out</button>
+</header>
+
+<div id="auth" hidden>
+  <div class="hero">
+    <div class="brand">Twiggy <span>Genie</span></div>
+    <div class="pitch">
+      <h2>Order food just by asking.</h2>
+      <p>Tell Genie what you want. It finds it, checks it is safe for you, and orders only after you say yes.</p>
+      <ul>
+        <li><b>Safe for you</b>Respects your diet and allergies</li>
+        <li><b>You stay in control</b>See the bill before every order</li>
+        <li><b>Type or speak</b>Ask in English or Hinglish</li>
+      </ul>
+    </div>
+  </div>
+  <div class="side">
+  <form class="login" id="login">
+    <h1 id="title">Welcome back</h1>
+    <p class="sub">Order food by chatting. Nothing is placed until you say yes.</p>
+    <label class="field">Email<input name="email" type="email" placeholder="you@example.com" required></label>
+    <label class="field">Password<input name="password" type="password" placeholder="At least 8 characters" minlength="8" required></label>
+    <button type="button" class="link" id="toForgot">Forgot password?</button>
+    <div id="extra" hidden>
+      <select name="diet" aria-label="Diet">
+        <option value="veg">Vegetarian</option><option value="jain">Jain</option>
+        <option value="eggetarian">Eggetarian</option><option value="nonveg">Non-veg</option>
+      </select>
+      <select name="city" aria-label="City">
+        <option>Bengaluru</option><option>Mumbai</option><option>Delhi</option>
+        <option>Hyderabad</option><option>Chennai</option><option>Pune</option>
+      </select>
+      <div>Allergies<div class="checks" id="allergens"></div></div>
+      <input name="address" placeholder="Delivery address" aria-label="Address">
+      <input name="budget" type="number" min="1" placeholder="Usual budget (₹)" aria-label="Budget">
+    </div>
+    <button id="submit">Log in</button>
+    <p class="foot"><span id="ask">New here?</span> <button type="button" class="link" id="swap">Create an account</button></p>
+    <p id="authError" role="alert"></p>
+  </form>
+  <form class="login" id="forgot" hidden>
+    <h1>Forgot password</h1>
+    <p class="sub">Enter your email and we will send a reset link.</p>
+    <input name="email" type="email" placeholder="Email" aria-label="Email" required>
+    <button>Send reset link</button>
+    <button type="button" class="link back">Back to log in</button>
+    <p class="status" role="status"></p>
+  </form>
+  <form class="login" id="newpass" hidden>
+    <h1>Set new password</h1>
+    <p class="sub">Use at least 8 characters.</p>
+    <input name="password" type="password" placeholder="New password" aria-label="New password" minlength="8" required autocomplete="new-password">
+    <input name="again" type="password" placeholder="Type it again" aria-label="Type the new password again" minlength="8" required autocomplete="new-password">
+    <button>Save password</button>
+    <button type="button" class="link back">Back to log in</button>
+    <p class="status" role="status"></p>
+  </form>
+  </div>
+</div>
+
+<main id="app" hidden>
+  <section id="chat" class="panel">
+    <div id="log" aria-live="polite"></div>
+    <form id="send">
+      <input id="text" placeholder="What would you like to eat?" aria-label="Message" autocomplete="off" maxlength="1000" required>
+      <button type="button" class="ghost" id="mic" aria-label="Speak your message" title="Speak"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+      <button id="go">Send</button>
+    </form>
+  </section>
+  <aside>
+    <section class="panel"><h3>Your cart</h3><div id="cart"></div></section>
+    <section class="panel"><h3>Order status</h3><div id="order"></div></section>
+  </aside>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let token = sessionStorage.getItem("token"), signup = false, timer, session = 0;
+
+// textContent only: text from the server or the AI is never treated as HTML.
+function add(parent, tag, text, cls) {
+  const el = document.createElement(tag);
+  el.textContent = text ?? "";
+  if (cls) el.className = cls;
+  parent.append(el);
+  return el;
+}
+/** Shows **bold** safely. */
+function rich(el, text) {
+  el.textContent = "";
+  text.split("**").forEach((part, i) => add(el, i % 2 ? "b" : "span", part));
+}
+const down = () => ($("log").scrollTop = $("log").scrollHeight);
+
+for (const a of ["peanut", "tree_nut", "gluten", "dairy", "egg", "soy", "shellfish"]) {
+  const label = add($("allergens"), "label");
+  const box = add(label, "input"); box.type = "checkbox"; box.value = a;
+  add(label, "span", a.replace("_", " "));
+}
+
+const api = (path, body) => fetch(path, {
+  method: body ? "POST" : "GET",
+  headers: { "content-type": "application/json", ...(token && { authorization: "Bearer " + token }) },
+  body: body && JSON.stringify(body),
+});
+
+function welcome() {
+  $("log").textContent = "";
+  const w = add($("log"), "div", "", "welcome");
+  add(w, "h2", "What would you like to eat?");
+  add(w, "p", "Ask in English or Hinglish, or try one of these.");
+  const chips = add(w, "div", "", "chips");
+  const ideas = [["🌶️", "Something spicy under ₹300"], ["🍨", "A dessert under ₹150"],
+    ["🛵", "Dinner in 30 minutes"], ["🍛", "Kuch accha khilao"]];
+  for (const [icon, idea] of ideas) {
+    const chip = add(chips, "button", "", "ghost");
+    add(chip, "span", icon, "icon");
+    add(chip, "span", idea);
+    chip.onclick = () => send(idea);
+  }
+}
+
+// Voice uses the browser's own speech features. Chrome and Edge support both.
+const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+let speakOn = false, listener = null;
+
+const hush = () => window.speechSynthesis?.cancel();
+function speak(text) {
+  if (!speakOn || !window.speechSynthesis) return;
+  hush();
+  const clean = text.replace(/[*#_]|\p{Extended_Pictographic}/gu, "").replace(/₹\s?([\d,]+)/g, "$1 rupees");
+  const words = new SpeechSynthesisUtterance(clean);
+  words.lang = /[\u0900-\u097F]/.test(clean) ? "hi-IN" : "en-IN";
+  speechSynthesis.speak(words);
+}
+function setVoice(on) {
+  speakOn = on;
+  $("voice").textContent = on ? "Voice on" : "Voice off";
+  $("voice").setAttribute("aria-pressed", on);
+  if (!on) hush();
+}
+$("voice").onclick = () => setVoice(!speakOn);
+const stopListening = () => listener?.abort();
+
+$("mic").onclick = () => {
+  if (listener) return listener.stop();
+  if (!Recognition) return void add($("log"), "div", "Voice input needs Chrome or Edge.", "note");
+  if ($("go").disabled) return;
+  hush(); // don't let the microphone hear Genie
+  listener = new Recognition();
+  listener.lang = "en-IN";
+  listener.interimResults = true;
+  let heard = "";
+  listener.onresult = (e) => {
+    heard = [...e.results].map((r) => r[0].transcript).join("");
+    $("text").value = heard;
+  };
+  listener.onerror = (e) => {
+    heard = "";
+    if (e.error === "aborted") return;
+    const why = e.error === "not-allowed" ? "Allow the microphone in your browser." : "I couldn't hear you. Try again.";
+    add($("log"), "div", why, "note");
+    down();
+  };
+  listener.onend = () => {
+    listener = null;
+    $("mic").classList.remove("live");
+    if (!heard.trim() || !token) return;
+    setVoice(true); // you spoke, so Genie answers aloud
+    $("send").requestSubmit();
+  };
+  $("mic").classList.add("live");
+  listener.start();
+};
+
+function resetPanels() {
+  clearInterval(timer);
+  showCart({ items: [] });
+  $("order").textContent = "";
+  add($("order"), "div", "No order yet.", "empty");
+  welcome();
+}
+
+async function open() {
+  $("auth").hidden = !!token;
+  document.querySelector("header").hidden = !token;
+  $("app").hidden = $("out").hidden = $("reset").hidden = $("voice").hidden = !token;
+  $("who").textContent = "";
+  if (!token) return;
+  const me = await api("/api/me");
+  if (!me.ok) return logout();
+  const user = await me.json();
+  add($("who"), "span", user.city, "tag");
+  add($("who"), "span", { veg: "Vegetarian", jain: "Jain", eggetarian: "Eggetarian", nonveg: "Non-veg" }[user.diet], "tag");
+  for (const a of user.allergens) add($("who"), "span", "No " + a.replace("_", " ") + "s".repeat(a === "peanut" || a === "tree_nut"), "tag");
+  resetPanels();
+  showCart(await (await api("/api/cart")).json());
+}
+
+function logout() { session++; hush(); stopListening(); token = null; sessionStorage.clear(); clearInterval(timer); open(); }
+$("out").onclick = logout;
+$("reset").onclick = async () => { session++; hush(); stopListening(); await api("/api/chat/reset", {}); $("go").disabled = false; welcome(); };
+
+$("swap").onclick = () => {
+  signup = !signup;
+  $("extra").hidden = !signup;
+  $("title").textContent = signup ? "Create your account" : "Welcome back";
+  $("submit").textContent = signup ? "Sign up" : "Log in";
+  $("swap").textContent = signup ? "Log in" : "Create an account";
+  $("ask").textContent = signup ? "Already have an account?" : "New here?";
+  $("toForgot").hidden = signup;
+  $("authError").textContent = "";
+};
+
+let resetToken = null;
+function panel(id) {
+  for (const name of ["login", "forgot", "newpass"]) $(name).hidden = name !== id;
+  document.querySelectorAll(".status").forEach((p) => (p.textContent = ""));
+  $("authError").textContent = "";
+}
+$("toForgot").onclick = () => panel("forgot");
+document.querySelectorAll(".back").forEach((b) => (b.onclick = () => panel("login")));
+
+$("forgot").onsubmit = async (e) => {
+  e.preventDefault();
+  const res = await api("/api/auth/forgot", { email: new FormData(e.target).get("email") });
+  const data = await res.json();
+  e.target.querySelector(".status").textContent = data.message ?? data.error;
+};
+
+$("newpass").onsubmit = async (e) => {
+  e.preventDefault();
+  const form = e.target, f = new FormData(form), status = form.querySelector(".status");
+  if (f.get("password") !== f.get("again")) return void (status.textContent = "The two passwords don't match.");
+  const res = await api("/api/auth/reset", { token: resetToken, password: f.get("password") });
+  const data = await res.json();
+  if (!res.ok) return void (status.textContent = data.error);
+  form.reset();
+  panel("login");
+  $("authError").textContent = data.message;
+};
+
+/** A reset link looks like /#reset=code. The code is removed from the address bar at once. */
+function readResetLink() {
+  if (!location.hash.startsWith("#reset=")) return;
+  resetToken = location.hash.slice(7);
+  history.replaceState(null, "", location.pathname);
+  logout();
+  panel("newpass");
+}
+window.addEventListener("hashchange", readResetLink);
+
+$("login").onsubmit = async (e) => {
+  e.preventDefault();
+  const f = new FormData(e.target);
+  const body = { email: f.get("email"), password: f.get("password") };
+  if (signup) {
+    body.diet = f.get("diet"); body.city = f.get("city");
+    body.allergens = [...document.querySelectorAll("#allergens input:checked")].map((b) => b.value);
+    if (f.get("address")) body.address = f.get("address");
+    if (f.get("budget")) body.budget = Number(f.get("budget"));
+  }
+  token = null;
+  const res = await api(signup ? "/api/auth/signup" : "/api/auth/login", body);
+  const data = await res.json();
+  if (!res.ok) return void ($("authError").textContent = data.error);
+  token = data.token;
+  sessionStorage.setItem("token", token);
+  $("authError").textContent = "";
+  e.target.reset();
+  open();
+};
+
+function lines(parent, items) {
+  for (const i of items) {
+    const row = add(parent, "div", "", "row");
+    const name = add(row, "div");
+    add(name, "span", i.quantity, "qty");
+    name.append(i.name);
+    add(row, "div", "₹" + i.price * i.quantity);
+  }
+}
+
+function showCart(cart) {
+  $("cart").textContent = "";
+  if (!cart.items.length) return void add($("cart"), "div", "Your cart is empty.", "empty");
+  const box = add($("cart"), "div");
+  box.style.display = "grid"; box.style.gap = "8px";
+  add(box, "b", cart.restaurant);
+  lines(box, cart.items);
+  const total = add(box, "div", "", "row total");
+  add(total, "span", "Total"); add(total, "span", "₹" + cart.total);
+}
+
+function closeBills(label) {
+  document.querySelectorAll(".bill button:enabled").forEach((b) => { b.disabled = true; b.textContent = label; });
+}
+
+function showBill(bill) {
+  closeBills("Replaced by a newer bill"); // old bills are void
+  const card = add($("log"), "div", "", "bill");
+  add(card, "h4", bill.restaurant);
+  const body = card;
+  lines(body, bill.items);
+  const total = add(body, "div", "", "row total");
+  add(total, "span", "Total"); add(total, "span", "₹" + bill.total);
+  add(body, "div", `Arrives in about ${bill.etaMinutes} minutes`, "empty");
+  if (bill.overBudget) add(body, "div", "Above your usual budget", "warn");
+  if (bill.largeOrder) add(body, "div", "Large order: you will be asked to confirm twice", "warn");
+  add(body, "button", "Yes, order").onclick = () => send("yes");
+}
+
+const STAGES = [["PLACED", "Order placed"], ["ACCEPTED", "Restaurant accepted"], ["PREPARING", "Preparing your food"],
+  ["OUT_FOR_DELIVERY", "Out for delivery"], ["DELIVERED", "Delivered"]];
+
+function track(order) {
+  clearInterval(timer);
+  const update = async () => {
+    const res = await api("/api/orders/" + order.orderId);
+    if (!res.ok) return;
+    const o = await res.json();
+    $("order").textContent = "";
+    if (o.status === "CANCELLED") { add($("order"), "div", "Order cancelled.", "empty"); return clearInterval(timer); }
+    const at = STAGES.findIndex(([key]) => key === o.status);
+    const list = add($("order"), "ul", "", "steps");
+    STAGES.forEach(([, label], i) => add(list, "li", label, i < at ? "done" : i === at ? "done now" : ""));
+    if (o.status === "DELIVERED") clearInterval(timer);
+  };
+  update();
+  timer = setInterval(update, 4000);
+}
+
+async function send(message) {
+  if ($("go").disabled) return;
+  const mine = session;
+  hush();
+  let spoken = "";
+  $("go").disabled = true;
+  document.querySelector(".welcome")?.remove();
+  add($("log"), "div", message, "msg me");
+  const typing = add($("log"), "div", "", "typing");
+  for (let i = 0; i < 3; i++) add(typing, "i");
+  down();
+  let reply, text = "", trace, stepCount = 0;
+  const handle = (e) => {
+    if (mine !== session) return; // the user started a new chat or logged out
+    if (e.type === "text") {
+      reply ??= add($("log"), "div", "", "msg bot");
+      text += e.text;
+      spoken += e.text;
+      rich(reply, text);
+    }
+    if (e.type === "tool") {
+      // All the tool steps of one reply fold into a single line.
+      if (!trace) { trace = add($("log"), "details", "", "trace"); add(trace, "summary"); }
+      stepCount++;
+      trace.firstChild.textContent = `${stepCount} step${stepCount > 1 ? "s" : ""}: ${e.name.replaceAll("_", " ")}`;
+      add(trace, "div", `${e.name} ${JSON.stringify(e.args)}`);
+      reply = null; text = "";
+    }
+    if (e.type === "result" && e.output.error) add($("log"), "div", e.output.error, "note");
+    if (e.type === "preview") { showBill(e.bill); reply = null; text = ""; }
+    if (e.type === "cart") showCart(e.cart);
+    if (e.type === "order") { closeBills("Order placed ✓"); track(e.order); }
+    if (e.type === "error") add($("log"), "div", e.text, "note error");
+    $("log").append(typing); // keep the dots at the bottom
+    down();
+  };
+  try {
+    const res = await api("/api/chat", { message });
+    if (res.status === 401) return logout();
+    if (!res.ok) return handle({ type: "error", text: (await res.json()).error });
+    const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+    let buffer = "";
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      const parts = (buffer + value).split("\n");
+      buffer = parts.pop();
+      for (const line of parts) handle(JSON.parse(line));
+    }
+  } catch {
+    handle({ type: "error", text: "Connection lost. Check that the app is running." });
+  } finally {
+    typing.remove();
+    if (mine === session) { speak(spoken); $("go").disabled = false; $("text").focus(); down(); }
+  }
+}
+
+$("send").onsubmit = (e) => {
+  e.preventDefault();
+  const message = $("text").value.trim();
+  if (!message || $("go").disabled) return;
+  $("text").value = "";
+  send(message);
+};
+
+open();
+readResetLink();
+</script>
+</body>
+</html>
