@@ -6,6 +6,14 @@ Order food by asking, for example: *"something spicy under ₹300 that arrives i
 - **MCP server** at `/mcp` (Streamable HTTP, per-user bearer token), 8 typed tools
 - **Genie web app**: streaming chat, visible tool calls, live cart, bill and confirmation, voice
 
+## Live app
+
+- App: https://twiggy-genie-s3w9.onrender.com
+- MCP endpoint: `https://twiggy-genie-s3w9.onrender.com/mcp`
+- Test token: `POST https://twiggy-genie-s3w9.onrender.com/api/eval/token` (body shown below)
+
+It runs on a free plan, so the first request after a quiet spell can take about a minute. Password reset email is not set up on the live app.
+
 ## Run it on your computer
 
 Needs Node.js 22 or newer and Docker.
