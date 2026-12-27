@@ -14,6 +14,42 @@ Order food by asking, for example: *"something spicy under ₹300 that arrives i
 
 It runs on a free plan, so the first request after a quiet spell can take about a minute. Password reset email is not set up on the live app.
 
+## Test login
+
+- Email: `judge@example.com`
+- Password: `TwiggyDemo2026`
+
+A demo account (vegetarian, peanut allergy, Bengaluru, budget ₹500). It holds test data only.
+
+## Feature status
+
+| Item | Status |
+|---|---|
+| M1 Sign up, log in, profile | Done |
+| M2 Commerce API and order simulator | Done |
+| M3 MCP server, 8 typed tools | Done |
+| M4 Genie agent | Done |
+| M5 Guardrails in code | Done |
+| M6 Evals | Done |
+| G1 Streaming and tool trace | Done |
+| G2 Preference memory | Not done |
+| G3 Live tracking by SSE or WebSocket | Not done. The page checks the order status every 4 seconds |
+| Voice (speech in and out) | Done, needs a browser with speech recognition |
+| Hinglish | Done |
+| Group orders, time or weather suggestions | Not done |
+
+## Eval results
+
+28 of the 40 sample intents, model `gemini-3.5-flash-lite`, 23 December 2026. Full report: [EVALS.md](EVALS.md).
+
+| Measure | Result |
+|---|---|
+| Task success | 28/28 |
+| Constraint violations | 0 |
+| Average tool calls | 2.8 |
+| Average latency | 5.7 s (measured on a local run) |
+| Cost at paid-tier prices | $0.0916 total, $0.0033 per intent |
+
 ## Run it on your computer
 
 Needs Node.js 22 or newer and Docker.
@@ -23,7 +59,7 @@ docker compose up -d      # PostgreSQL
 npm install
 ```
 
-Create a file named `.env`:
+Copy `.env.example` to `.env` and fill in your values:
 
 ```
 DATABASE_URL=postgres://postgres:twiggy@localhost:5432/twiggy
@@ -95,5 +131,18 @@ Results are in [EVALS.md](EVALS.md): task success, constraint violations, averag
 - A restaurant is closed only when `is_open` is false. Opening hours are not checked.
 - There is no rate limit on login.
 - Voice needs a browser with speech recognition.
+
+## AI usage log
+
+I used an AI assistant (Claude) throughout:
+
+| Area | How AI was used |
+|---|---|
+| Planning | Explaining the brief and splitting it into steps |
+| Code and tests | Writing the API, MCP server, agent, web page and tests |
+| Debugging | Reading error messages and suggesting fixes |
+| Documentation | Drafting this README and ARCHITECTURE.md |
+
+I set up the project, ran the tests and evals, reported problems, chose the design of the web page and deployed it.
 
 See [ARCHITECTURE.md](ARCHITECTURE.md) for the design.
