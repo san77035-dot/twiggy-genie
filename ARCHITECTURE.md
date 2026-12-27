@@ -25,6 +25,30 @@ One Node.js (TypeScript, Express) process serves everything.
 
 The web agent uses the same MCP tools as outside clients, with the user's own token. REST and MCP both call `shop.ts`, so a rule cannot exist in one and be missing in the other.
 
+## Data model
+
+| Table | Holds | Key rules |
+|---|---|---|
+| `users` | login and profile | unique email, diet limited to four values |
+| `api_tokens` | hashed login and MCP tokens | expire after 30 days |
+| `restaurants`, `dishes` | the dataset | each dish belongs to one restaurant |
+| `carts`, `cart_items` | one cart per user | one restaurant, quantity 1 to 20, version number |
+| `previews` | confirmation ids | expiry and used time |
+| `orders`, `order_items` | placed orders | one order per preview, prices copied at order time |
+| `password_resets` | hashed reset codes | expire after 15 minutes |
+
+Every cart, preview and order row carries or leads to a user id, and every query filters by the id from the token.
+
+## Trade-offs
+
+| Choice | Benefit | Cost |
+|---|---|---|
+| One process for API, MCP and web | Simple to run and deploy | Cannot scale the parts separately |
+| Plain HTML and JavaScript front end | No build step | Harder to grow than a component framework |
+| Chat history in memory | Simple | Lost on restart, works on one server only |
+| Order status checked every 4 seconds | Simple and reliable | Not a live push |
+| Straight-line distance for ETA | No map service needed | Ignores roads and traffic |
+
 ## Safety is in code, not in the prompt
 
 A model can be wrong or talked into things, so the prompt is not trusted with safety.
